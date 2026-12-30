@@ -56,18 +56,30 @@ actual class CoverScanner(
         }
     }
 
-    // Take all the text found on the cover (title, author...), in reading order
-    // (top to bottom, then left to right). The search is launched with this full text.
-    private fun extractTitle(text: Text): String? =
-        text.textBlocks
-            .flatMap { it.lines }
-            .filter { it.text.isNotBlank() }
-            .sortedWith(
-                compareBy({ it.boundingBox?.top ?: 0 }, { it.boundingBox?.left ?: 0 }),
-            ).joinToString(" ") { it.text.trim() }
+    // Keep the text that matters on the cover (title + author) and drop the noise
+    // (taglines, quotes, publisher...): only lines printed in a reasonably large font,
+    // with enough letters, in reading order (top to bottom, then left to right).
+    private fun extractTitle(text: Text): String? {
+        val lines =
+            text.textBlocks
+                .flatMap { it.lines }
+                .filter { line -> line.text.count { it.isLetter() } >= MIN_LETTERS }
+        val maxHeight = lines.maxOfOrNull { it.boundingBox?.height() ?: 0 } ?: return null
+        return lines
+            .filter { (it.boundingBox?.height() ?: 0) >= maxHeight * MIN_HEIGHT_RATIO }
+            .sortedWith(compareBy({ it.boundingBox?.top ?: 0 }, { it.boundingBox?.left ?: 0 }))
+            .take(MAX_LINES)
+            .joinToString(" ") { it.text.trim() }
             .replace(Regex("\\s+"), " ")
             .trim()
             .ifBlank { null }
+    }
+
+    private companion object {
+        const val MIN_LETTERS = 3
+        const val MIN_HEIGHT_RATIO = 0.5
+        const val MAX_LINES = 6
+    }
 
     private fun succeed(title: String) {
         val callback = onResult

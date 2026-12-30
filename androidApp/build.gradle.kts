@@ -35,10 +35,12 @@ kotlin {
 // It should be fixed in a future KGP/KMP plugin release.
 android {
     namespace = "com.pklein.bookmemokmp"
-    compileSdk =
-        libs.versions.android.compileSdk
-            .get()
-            .toInt()
+    compileSdk {
+        version =
+            release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+    }
 
     defaultConfig {
         applicationId = "com.pklein.bookmemo"

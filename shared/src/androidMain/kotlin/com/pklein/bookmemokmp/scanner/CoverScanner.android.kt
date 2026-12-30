@@ -56,20 +56,18 @@ actual class CoverScanner(
         }
     }
 
-    // A cover title is usually the text printed in the biggest font: pick the block
-    // whose lines have the greatest average height.
+    // Take all the text found on the cover (title, author...), in reading order
+    // (top to bottom, then left to right). The search is launched with this full text.
     private fun extractTitle(text: Text): String? =
         text.textBlocks
-            .filter { block -> block.text.isNotBlank() }
-            .maxByOrNull { block ->
-                block.lines
-                    .map { it.boundingBox?.height() ?: 0 }
-                    .average()
-                    .takeUnless { it.isNaN() } ?: 0.0
-            }?.lines
-            ?.joinToString(" ") { it.text.trim() }
-            ?.replace(Regex("\\s+"), " ")
-            ?.trim()
+            .flatMap { it.lines }
+            .filter { it.text.isNotBlank() }
+            .sortedWith(
+                compareBy({ it.boundingBox?.top ?: 0 }, { it.boundingBox?.left ?: 0 }),
+            ).joinToString(" ") { it.text.trim() }
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .ifBlank { null }
 
     private fun succeed(title: String) {
         val callback = onResult
